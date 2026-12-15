@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b18">
+  <title>LexiLab — Text Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="grid-glow"></div>
+  <div class="orb orb-a"></div><div class="orb orb-b"></div>
+  <nav class="nav">
+    <a class="brand" href="{{ url_for('index') }}">
+      <span class="brand-mark"><span>L</span></span>
+      <span>LEXI<span class="brand-accent">LAB</span></span>
+    </a>
+    <div class="nav-right"><span class="live-dot"></span><span>TEXT INTELLIGENCE</span><span class="nav-version">BETA / 01</span></div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="eyebrow"><span class="eyebrow-line"></span> DOCUMENT ANALYTICS PLATFORM <span class="eyebrow-code">SYS.001</span></div>
+      <h1>Words have<br><span class="gradient-text">data.</span></h1>
+      <p class="subtitle">Transform plain text into clear, useful intelligence. Explore document structure, vocabulary patterns and word frequency in seconds.</p>
+      <div class="hero-meta"><span><i></i> FAST ANALYSIS</span><span><i></i> PRIVATE PROCESSING</span><span><i></i> CSV EXPORT</span></div>
+    </section>
+
+    <section class="upload-card panel">
+      <div class="card-top">
+        <div>
+          <div class="step-label"><span>01</span> / INPUT SOURCE</div>
+          <h2>Upload a document</h2>
+          <p class="muted">Select a plain-text file to begin analysis. Maximum size: 2 MB.</p>
+        </div>
+        <div class="file-icon"><span>TXT</span><small>INPUT</small></div>
+      </div>
+      <form method="post" enctype="multipart/form-data" id="upload-form">
+        <label class="dropzone" for="file" id="dropzone">
+          <span class="upload-symbol">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg>
+          </span>
+          <strong id="file-label">Drop your .txt file here</strong>
+          <span class="drop-sub">or <b>browse your device</b></span>
+          <span class="file-chip" id="file-chip">.TXT / MAX 2 MB</span>
+          <input id="file" type="file" name="file" accept=".txt,text/plain" required>
+        </label>
+        <button type="submit" class="primary-btn"><span>Run analysis</span><span class="btn-arrow">↗</span></button>
+      </form>
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}<div class="message">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
+      {% endwith %}
+      <div class="privacy-note"><span class="privacy-icon">◇</span> FILE CONTENT IS PROCESSED FOR ANALYSIS, NOT STORED AS A DOCUMENT</div>
+    </section>
+
+    {% if result %}
+    <section class="results">
+      <div class="section-heading">
+        <div><div class="step-label"><span>02</span> / ANALYSIS OUTPUT</div><h2>Document overview</h2></div>
+        <span class="filename"><span class="file-pip"></span>{{ filename }}</span>
+      </div>
+      <div class="stats">
+        <article class="stat stat-featured"><div class="stat-top"><span class="stat-icon">Aa</span><span class="stat-index">METRIC 01</span></div><span class="stat-name">Total words</span><strong>{{ result.words }}</strong><small>WORD UNITS DETECTED</small></article>
+        <article class="stat"><div class="stat-top"><span class="stat-icon">¶</span><span class="stat-index">METRIC 02</span></div><span class="stat-name">Characters</span><strong>{{ result.characters }}</strong><small>INCLUDING SPACES</small></article>
+        <article class="stat"><div class="stat-top"><span class="stat-icon">◉</span><span class="stat-index">METRIC 03</span></div><span class="stat-name">Sentences</span><strong>{{ result.sentences }}</strong><small>SENTENCE UNITS</small></article>
+        <article class="stat"><div class="stat-top"><span class="stat-icon">✳</span><span class="stat-index">METRIC 04</span></div><span class="stat-name">Unique words</span><strong>{{ result.unique_words }}</strong><small>DISTINCT VOCABULARY</small></article>
+      </div>
+
+      <div class="frequency-card panel">
+        <div class="frequency-head">
+          <div><div class="step-label"><span>03</span> / VOCABULARY MAP</div><h2>Most frequent words</h2><p class="muted">A ranked view of the words used most often.</p></div>
+          <span class="top-badge">TOP 10 <b>↗</b></span>
+        </div>
+        {% if result.top_words %}
+          <div class="word-list">
+          {% set max_count = result.top_words[0].count %}
+          {% for item in result.top_words %}
+            <div class="word-row">
+              <span class="word-rank">{{ "%02d"|format(loop.index) }}</span>
+              <span class="word-name">{{ item.word }}</span>
+              <span class="word-bar"><i style="width: {{ (item.count / max_count * 100)|round }}%"></i></span>
+              <strong class="word-count">{{ item.count }}</strong>
+            </div>
+          {% endfor %}
+          </div>
+        {% else %}<p class="muted">No words were found.</p>{% endif %}
+        <form method="post" action="{{ url_for('download_csv') }}">
+          <input type="hidden" name="analysis" value='{{ result|tojson|forceescape }}'>
+          <button class="download-btn" type="submit"><span>↓</span> Export full CSV report</button>
+        </form>
+      </div>
+
+      <div class="search-card panel">
+        <div class="frequency-head">
+          <div><div class="step-label"><span>04</span> / WORD LOOKUP</div><h2>Search vocabulary</h2><p class="muted">Look up a word and find its frequency in this document.</p></div>
+          <span class="search-symbol">⌕</span>
+        </div>
+        <form method="post" action="{{ url_for('search_word') }}" class="search-form">
+          <input type="hidden" name="analysis" value='{{ result|tojson|forceescape }}'>
+          <input type="hidden" name="filename" value="{{ filename }}">
+          <label class="sr-only" for="search-word-input">Word to search</label>
+          <input id="search-word-input" type="text" name="word" placeholder="Type a word to search..." value="{{ search_word or '' }}" required>
+          <button type="submit" class="search-btn">Search <span>↗</span></button>
+        </form>
+        {% if search_word is not none and search_count is not none %}
+          {% if search_count > 0 %}
+            <p class="search-result">MATCH FOUND <strong>“{{ search_word }}”</strong> appears <strong>{{ search_count }}</strong> time(s).</p>
+          {% else %}
+            <p class="search-result not-found">NO MATCH <strong>“{{ search_word }}”</strong> was not found in this document.</p>
+          {% endif %}
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    <footer><span class="footer-brand">LEXILAB<span>.</span></span><span>MAKE MEANING FROM EVERY WORD.</span><span class="footer-code">TEXT ANALYTICS / 2026</span></footer>
+  </main>
+  <script>
+    const input = document.getElementById("file");
+    const label = document.getElementById("file-label");
+    const chip = document.getElementById("file-chip");
+    const drop = document.getElementById("dropzone");
+    input.addEventListener("change", () => {
+      if (input.files.length) {
+        label.textContent = input.files[0].name;
+        chip.textContent = (input.files[0].size / 1024).toFixed(1) + " KB / READY";
+        chip.classList.add("selected");
+      }
+    });
+    ["dragenter", "dragover"].forEach(eventName => drop.addEventListener(eventName, e => {
+      e.preventDefault(); drop.classList.add("dragging");
+    }));
+    ["dragleave", "drop"].forEach(eventName => drop.addEventListener(eventName, e => {
+      e.preventDefault(); drop.classList.remove("dragging");
+    }));
+    drop.addEventListener("drop", e => {
+      if (e.dataTransfer.files.length) {
+        input.files = e.dataTransfer.files;
+        input.dispatchEvent(new Event("change"));
+      }
+    });
+  </script>
+</body>
+</html>
